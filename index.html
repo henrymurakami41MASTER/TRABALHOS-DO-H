@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRON | Enterprise System</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* TRON Color Palette */
+            --neon-blue: #00f0ff;
+            --neon-blue-dim: rgba(0, 240, 255, 0.3);
+            --neon-blue-glow: rgba(0, 240, 255, 0.6);
+            --neon-orange: #ff9500;
+            --neon-orange-dim: rgba(255, 149, 0, 0.3);
+            --neon-white: #ffffff;
+            --bg-dark: #0a0a0f;
+            --bg-darker: #050508;
+            --bg-panel: rgba(10, 10, 15, 0.95);
+            --grid-line: rgba(0, 240, 255, 0.1);
+            --text-primary: #e0f7ff;
+            --text-secondary: #6bb8c7;
+            --text-muted: #3d5a6b;
+            
+            /* Effects */
+            --glow-blue: 0 0 10px var(--neon-blue-dim), 0 0 20px var(--neon-blue-dim), 0 0 30px var(--neon-blue-glow);
+            --glow-orange: 0 0 10px var(--neon-orange-dim), 0 0 20px var(--neon-orange-dim);
+            --glow-text: 0 0 5px var(--neon-blue-glow);
+            
+            /* Layout */
+            --sidebar-width: 280px;
+            --header-height: 70px;
+            --radius: 4px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15px;
+            position: relative;
+        }
+
+        /* Animated Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.3;
+            z-index: -1;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            100% { transform: perspective(500px) rotateX(60deg) translateY(50px); }
+        }
+
+        /* Scanline Effect */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.3;
+        }
+
+        /* --- UTILITIES --- */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .w-full { width: 100%; }
+        .text-sm { font-size: 0.875rem; }
+        .font-bold { font-weight: 700; }
+        .text-muted { color: var(--text-muted); }
+        .text-secondary { color: var(--text-secondary); }
+        .neon-text { text-shadow: var(--glow-text); }
+        .neon-border { border: 1px solid var(--neon-blue); box-shadow: var(--glow-blue); }
+
+        /* --- BUTTONS --- */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 0.75rem 1.5rem; 
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 600; font-size: 0.85rem; cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid var(--neon-blue);
+            background: transparent;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, var(--neon-blue-dim), transparent);
+            transition: 0.5s;
+        }
+        .btn:hover::before { left: 100%; }
+        .btn:hover {
+            background: var(--neon-blue-dim);
+            box-shadow: var(--glow-blue);
+            text-shadow: var(--glow-text);
+        }
+        .btn-primary {
+            background: var(--neon-blue-dim);
+            box-shadow: var(--glow-blue);
+        }
+        .btn-icon { padding: 0.5rem; border-radius: 4px; width: 40px; height: 40px; }
+        .btn-danger { border-color: var(--neon-orange); color: var(--neon-orange); }
+        .btn-danger:hover { background: var(--neon-orange-dim); box-shadow: var(--glow-orange); }
+
+        /* --- INPUTS --- */
+        .input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1.25rem; }
+        .input-label { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 600; color: var(--neon-blue); 
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .input-field {
+            padding: 0.75rem 1rem; 
+            background: rgba(0, 240, 255, 0.05);
+            border: 1px solid var(--neon-blue-dim);
+            border-radius: var(--radius); 
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem; 
+            color: var(--neon-blue);
+            outline: none;
+            transition: var(--transition);
+        }
+        .input-field:focus { 
+            border-color: var(--neon-blue); 
+            box-shadow: var(--glow-blue);
+            background: rgba(0, 240, 255, 0.1);
+        }
+        .input-field::placeholder { color: var(--text-muted); }
+
+        /* --- CARDS --- */
+        .card {
+            background: var(--bg-panel); 
+            border: 1px solid var(--neon-blue-dim);
+            border-radius: var(--radius); 
+            padding: 1.5rem; 
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+        }
+
+        /* --- TABLES --- */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { 
+            padding: 1rem; 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem; 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            color: var(--neon-blue);
+            border-bottom: 1px solid var(--neon-blue-dim);
+        }
+        td { 
+            padding: 1rem; 
+            font-size: 0.9rem; 
+            color: var(--text-primary); 
+            border-bottom: 1px solid rgba(0, 240, 255, 0.1); 
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { 
+            background: rgba(0, 240, 255, 0.05);
+            box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.1);
+        }
+
+        /* --- BADGES --- */
+        .badge {
+            display: inline-flex; align-items: center; padding: 4px 12px;
+            border-radius: 2px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .badge-success { 
+            background: rgba(0, 240, 255, 0.2); 
+            color: var(--neon-blue); 
+            border: 1px solid var(--neon-blue);
+            box-shadow: var(--glow-blue);
+        }
+        .badge-warning { 
+            background: rgba(255, 149, 0, 0.2); 
+            color: var(--neon-orange); 
+            border: 1px solid var(--neon-orange);
+            box-shadow: var(--glow-orange);
+        }
+
+        /* --- LOGIN SCREEN --- */
+        #login-view {
+            position: fixed; inset: 0; 
+            background: var(--bg-darker);
+            z-index: 50; 
+            display: flex; align-items: center; justify-content: center;
+        }
+        .login-card {
+            width: 100%; max-width: 450px; 
+            padding: 3rem;
+            background: var(--bg-panel);
+            border: 1px solid var(--neon-blue);
+            border-radius: 8px;
+            box-shadow: var(--glow-blue);
+            position: relative;
+        }
+        .login-card::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(45deg, var(--neon-blue), transparent, var(--neon-blue));
+            border-radius: 8px;
+            z-index: -1;
+            opacity: 0.5;
+        }
+        .login-header { text-align: center; margin-bottom: 2.5rem; }
+        .login-logo { 
+            font-size: 3rem; 
+            color: var(--neon-blue); 
+            margin-bottom: 1rem;
+            text-shadow: var(--glow-blue);
+            font-family: 'Orbitron', sans-serif;
+        }
+        .login-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem; 
+            font-weight: 900; 
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 8px;
+            text-shadow: var(--glow-text);
+        }
+
+        /* --- LAYOUT --- */
+        #app-layout { display: flex; height: 100vh; }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width); 
+            background: var(--bg-panel);
+            border-right: 1px solid var(--neon-blue-dim);
+            display: flex; flex-direction: column; 
+            flex-shrink: 0;
+            position: relative;
+        }
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: var(--neon-blue);
+            box-shadow: var(--glow-blue);
+        }
+        .sidebar-header {
+            height: var(--header-height); 
+            display: flex; align-items: center; justify-content: center;
+            border-bottom: 1px solid var(--neon-blue-dim);
+        }
+        .brand { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem; 
+            font-weight: 900; 
+            color: var(--neon-blue); 
+            display: flex; align-items: center; gap: 12px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: var(--glow-text);
+        }
+        
+        .nav-list { list-style: none; padding: 1.5rem 1rem; flex: 1; }
+        .nav-item { margin-bottom: 8px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 12px; 
+            padding: 1rem;
+            color: var(--text-secondary); 
+            text-decoration: none; 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: var(--transition);
+            border-left: 2px solid transparent;
+        }
+        .nav-link:hover { 
+            background: rgba(0, 240, 255, 0.1); 
+            color: var(--neon-blue);
+            border-left-color: var(--neon-blue);
+        }
+        .nav-link.active { 
+            background: rgba(0, 240, 255, 0.15); 
+            color: var(--neon-blue); 
+            border-left-color: var(--neon-blue);
+            box-shadow: inset 10px 0 20px rgba(0, 240, 255, 0.1);
+        }
+        .nav-link i { font-size: 1.4rem; }
+
+        .sidebar-footer { 
+            padding: 1.5rem; 
+            border-top: 1px solid var(--neon-blue-dim); 
+        }
+
+        /* Main Content */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .top-bar {
+            height: var(--header-height); 
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--neon-blue-dim);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem;
+        }
+        .page-title { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem; 
+            font-weight: 700; 
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: var(--glow-text);
+        }
+
+        .content-area {
+            flex: 1; overflow-y: auto; padding: 2rem;
+        }
+
+        /* Dashboard */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .stat-card { 
+            display: flex; flex-direction: column; gap: 0.75rem;
+            position: relative;
+        }
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-blue), transparent);
+        }
+        .stat-label { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; 
+            color: var(--text-secondary); 
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .stat-value { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem; 
+            font-weight: 700; 
+            color: var(--neon-blue);
+            text-shadow: var(--glow-text);
+        }
+        .stat-trend { 
+            font-size: 0.85rem; 
+            display: flex; align-items: center; gap: 6px;
+            color: var(--neon-blue);
+        }
+
+        .charts-grid {
+            display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .chart-container { height: 320px; position: relative; }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed; inset: 0; 
+            background: rgba(5, 5, 8, 0.9);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; 
+            transition: opacity 0.3s;
+        }
+        .modal-backdrop.open { opacity: 1; pointer-events: all; }
+        .modal-content {
+            background: var(--bg-panel); 
+            width: 100%; max-width: 500px;
+            border-radius: 8px; 
+            padding: 2.5rem;
+            transform: scale(0.9); 
+            transition: transform 0.3s;
+            border: 1px solid var(--neon-blue);
+            box-shadow: var(--glow-blue);
+            position: relative;
+        }
+        .modal-backdrop.open .modal-content { transform: scale(1); }
+        .modal-header { 
+            display: flex; justify-content: space-between; 
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--neon-blue-dim);
+            padding-bottom: 1rem;
+        }
+        .modal-title { 
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem; 
+            font-weight: 700; 
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        /* Toast */
+        #toast-container { 
+            position: fixed; bottom: 2rem; right: 2rem; 
+            z-index: 200; 
+            display: flex; flex-direction: column; gap: 0.75rem; 
+        }
+        .toast {
+            background: var(--bg-panel);
+            color: var(--neon-blue); 
+            padding: 1rem 1.5rem;
+            border: 1px solid var(--neon-blue);
+            border-radius: 4px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem; 
+            font-weight: 600;
+            box-shadow: var(--glow-blue);
+            display: flex; align-items: center; gap: 12px;
+            animation: slideUp 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        @keyframes slideUp { 
+            from { transform: translateY(20px); opacity: 0; } 
+            to { transform: translateY(0); opacity: 1; } 
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) { .charts-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -100%; height: 100%; z-index: 40; }
+            .sidebar.open { left: 0; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Loading Animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .loading { animation: pulse 1.5s infinite; }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="login-view">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="ph ph-hexagon login-logo"></i>
+                <h1 class="login-title">TRON</h1>
+                <p class="text-secondary text-sm" style="font-family: 'Orbitron'; letter-spacing: 3px; margin-top: 0.5rem;">ENTERPRISE SYSTEM</p>
+            </div>
+            <form id="login-form">
+                <div class="input-group">
+                    <label class="input-label">Identificação</label>
+                    <input type="email" class="input-field" id="login-email" value="admin@tron.com" required>
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Chave de Acesso</label>
+                    <input type="password" class="input-field" id="login-pass" value="admin" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-full" style="margin-top: 1rem;">
+                    <i class="ph ph-enter"></i> INICIAR SISTEMA
+                </button>
+            </form>
+            <div style="margin-top: 2rem; text-align: center; border-top: 1px solid var(--neon-blue-dim); padding-top: 1rem;">
+                <p class="text-muted text-sm" style="font-family: 'Orbitron'; letter-spacing: 1px;">CREDENCIAIS: admin@tron.com / admin</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="app-layout" class="hidden">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <i class="ph ph-hexagon"></i>
+                    TRON
+                </div>
+            </div>
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" data-target="dashboard">
+                        <i class="ph ph-squares-four"></i> DASHBOARD
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-target="products">
+                        <i class="ph ph-package"></i> PRODUTOS
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-target="sales">
+                        <i class="ph ph-receipt"></i> VENDAS
+                    </a>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <button class="btn btn-danger w-full justify-between" id="logout-btn">
+                    <span class="flex items-center gap-2"><i class="ph ph-sign-out"></i> DESCONECTAR</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-wrapper">
+            <header class="top-bar">
+                <div class="flex items-center gap-4">
+                    <button class="btn btn-icon" id="menu-toggle" style="display: none;">
+                        <i class="ph ph-list"></i>
+                    </button>
+                    <h1 class="page-title" id="page-title">DASHBOARD</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden md:block">
+                        <div class="text-sm font-bold neon-text" style="font-family: 'Orbitron';">ADMIN USER</div>
+                        <div class="text-xs text-muted" style="font-family: 'Orbitron'; letter-spacing: 1px;">SYSTEM OPERATOR</div>
+                    </div>
+                    <div style="width: 40px; height: 40px; background: rgba(0, 240, 255, 0.2); color: var(--neon-blue); border: 1px solid var(--neon-blue); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: 'Orbitron'; box-shadow: var(--glow-blue);">
+                        AU
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area" id="main-content"></div>
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-title">TITLE</h3>
+                <button class="btn btn-icon" id="modal-close"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="modal-form"></form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast-container"></div>
+
+    <script>
+        // Store Module
+        const Store = {
+            get: function(key) {
+                try {
+                    return JSON.parse(localStorage.getItem(key) || '[]');
+                } catch(e) {
+                    console.error('Store error:', e);
+                    return [];
+                }
+            },
+            set: function(key, data) {
+                try {
+                    localStorage.setItem(key, JSON.stringify(data));
+                } catch(e) {
+                    console.error('Store error:', e);
+                }
+            },
+            add: function(key, item) {
+                const data = this.get(key);
+                item.id = Date.now();
+                item.createdAt = new Date().toISOString();
+                data.push(item);
+                this.set(key, data);
+                return item;
+            },
+            remove: function(key, id) {
+                const data = this.get(key).filter(function(i) { return i.id !== id; });
+                this.set(key, data);
+            }
+        };
+
+        // App Module
+        const App = {
+            state: {
+                charts: {}
+            },
+
+            init: function() {
+                // Initialize DB
+                if(!localStorage.getItem('tron_users')) {
+                    Store.set('tron_users', [{user: 'admin@tron.com', pass: 'admin', name: 'Admin'}]);
+                }
+                if(!localStorage.getItem('tron_products')) Store.set('tron_products', []);
+                if(!localStorage.getItem('tron_sales')) Store.set('tron_sales', []);
+
+                // Setup Event Listeners
+                this.setupListeners();
+
+                // Check Session
+                if(sessionStorage.getItem('tron_auth') === 'true') {
+                    this.auth.showApp();
+                }
+            },
+
+            setupListeners: function() {
+                var self = this;
+
+                // Login
+                document.getElementById('login-form').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    self.auth.login();
+                });
+
+                // Navigation
+                document.querySelectorAll('.nav-link').forEach(function(link) {
+                    link.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        var target = link.getAttribute('data-target');
+                        if(target) self.router.navigate(target);
+                    });
+                });
+
+                // Logout
+                document.getElementById('logout-btn').addEventListener('click', function() {
+                    self.auth.logout();
+                });
+
+                // Menu Toggle
+                var menuToggle = document.getElementById('menu-toggle');
+                if(menuToggle) {
+                    menuToggle.addEventListener('click', function() {
+                        document.getElementById('sidebar').classList.toggle('open');
+                    });
+                }
+
+                // Modal Close
+                document.getElementById('modal-close').addEventListener('click', function() {
+                    self.ui.closeModal();
+                });
+
+                // Close modal on backdrop click
+                document.getElementById('modal-backdrop').addEventListener('click', function(e) {
+                    if(e.target.id === 'modal-backdrop') {
+                        self.ui.closeModal();
+                    }
+                });
+
+                // Window resize for charts
+                window.addEventListener('resize', function() {
+                    if(self.state.charts.rev) self.state.charts.rev.resize();
+                    if(self.state.charts.stock) self.state.charts.stock.resize();
+                });
+            },
+
+            auth: {
+                login: function() {
+                    var email = document.getElementById('login-email').value;
+                    var pass = document.getElementById('login-pass').value;
+                    var users = Store.get('tron_users');
+                    var user = users.find(function(u) { return u.user === email && u.pass === pass; });
+
+                    if(user) {
+                        sessionStorage.setItem('tron_auth', 'true');
+                        this.showApp();
+                        App.ui.toast('ACESSO CONCEDIDO', 'success');
+                    } else {
+                        App.ui.toast('ACESSO NEGADO', 'error');
+                    }
+                },
+                showApp: function() {
+                    document.getElementById('login-view').classList.add('hidden');
+                    document.getElementById('app-layout').classList.remove('hidden');
+                    App.router.navigate('dashboard');
+                },
+                logout: function() {
+                    sessionStorage.removeItem('tron_auth');
+                    location.reload();
+                }
+            },
+
+            router: {
+                navigate: function(view) {
+                    App.state.currentView = view;
+                    
+                    // Update nav
+                    document.querySelectorAll('.nav-link').forEach(function(l) {
+                        l.classList.toggle('active', l.getAttribute('data-target') === view);
+                    });
+
+                    // Update title
+                    var titles = { 
+                        'dashboard': 'DASHBOARD', 
+                        'products': 'PRODUTOS', 
+                        'sales': 'VENDAS' 
+                    };
+                    document.getElementById('page-title').innerText = titles[view] || 'DASHBOARD';
+
+                    // Render
+                    var container = document.getElementById('main-content');
+                    if(!container) return;
+
+                    container.style.opacity = '0';
+                    
+                    var self = this;
+                    setTimeout(function() {
+                        if(App.views[view]) {
+                            container.innerHTML = App.views[view].render();
+                        }
+                        container.style.transition = 'opacity 0.3s';
+                        container.style.opacity = '1';
+                        
+                        // Init charts if dashboard
+                        if(view === 'dashboard') {
+                            setTimeout(function() {
+                                App.charts.init();
+                            }, 100);
+                        }
+                    }, 100);
+                }
+            },
+
+            views: {
+                dashboard: {
+                    render: function() {
+                        var sales = Store.get('tron_sales');
+                        var products = Store.get('tron_products');
+                        var revenue = sales.reduce(function(acc, s) { return acc + (s.total || 0); }, 0);
+                        var lowStock = products.filter(function(p) { return (p.stock || 0) < 10; }).length;
+
+                        return `
+                            <div class="stats-grid">
+                                <div class="card stat-card">
+                                    <span class="stat-label">RECEITA TOTAL</span>
+                                    <span class="stat-value">${revenue.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</span>
+                                    <span class="stat-trend"><i class="ph ph-trend-up"></i> +12.5% CICLO</span>
+                                </div>
+                                <div class="card stat-card">
+                                    <span class="stat-label">VENDAS</span>
+                                    <span class="stat-value">${sales.length}</span>
+                                    <span class="stat-trend text-muted">TOTAL</span>
+                                </div>
+                                <div class="card stat-card">
+                                    <span class="stat-label">ESTOQUE CRÍTICO</span>
+                                    <span class="stat-value" style="color: var(--neon-orange)">${lowStock}</span>
+                                    <span class="stat-trend" style="color: var(--neon-orange)">PRODUTOS</span>
+                                </div>
+                            </div>
+
+                            <div class="charts-grid">
+                                <div class="card">
+                                    <h3 class="font-bold neon-text" style="margin-bottom: 1rem; font-family: 'Orbitron'; letter-spacing: 2px;">DESEMPENHO</h3>
+                                    <div class="chart-container"><canvas id="chartRevenue"></canvas></div>
+                                </div>
+                                <div class="card">
+                                    <h3 class="font-bold neon-text" style="margin-bottom: 1rem; font-family: 'Orbitron'; letter-spacing: 2px;">ESTOQUE</h3>
+                                    <div class="chart-container"><canvas id="chartStock"></canvas></div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="flex justify-between items-center" style="margin-bottom: 1.5rem;">
+                                    <h3 class="font-bold neon-text" style="font-family: 'Orbitron'; letter-spacing: 2px;">TRANSAÇÕES RECENTES</h3>
+                                </div>
+                                <div class="table-container">
+                                    <table>
+                                        <thead><tr><th>PRODUTO</th><th>DATA</th><th>VALOR</th><th>STATUS</th></tr></thead>
+                                        <tbody>
+                                            ${sales.slice(-5).reverse().map(function(s) {
+                                                return `<tr>
+                                                    <td class="font-bold">${s.productName || 'N/A'}</td>
+                                                    <td class="text-muted">${s.date ? new Date(s.date).toLocaleDateString() : '-'}</td>
+                                                    <td class="font-bold neon-text">${(s.total || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</td>
+                                                    <td><span class="badge badge-success">COMPLETO</span></td>
+                                                </tr>`;
+                                            }).join('')}
+                                            ${sales.length === 0 ? '<tr><td colspan="4" class="text-center text-muted py-8">SEM DADOS</td></tr>' : ''}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                    }
+                },
+                products: {
+                    render: function() {
+                        var products = Store.get('tron_products');
+                        return `
+                            <div class="card">
+                                <div class="flex justify-between items-center" style="margin-bottom: 1.5rem;">
+                                    <h3 class="font-bold neon-text" style="font-family: 'Orbitron'; letter-spacing: 2px;">CATÁLOGO</h3>
+                                    <button class="btn btn-primary" id="btn-add-product"><i class="ph ph-plus"></i> NOVO</button>
+                                </div>
+                                <div class="table-container">
+                                    <table>
+                                        <thead><tr><th>NOME</th><th>CATEGORIA</th><th>PREÇO</th><th>ESTOQUE</th><th>AÇÕES</th></tr></thead>
+                                        <tbody>
+                                            ${products.map(function(p) {
+                                                return `<tr>
+                                                    <td class="font-bold">${p.name || 'N/A'}</td>
+                                                    <td><span class="badge" style="border: 1px solid var(--neon-blue-dim); color: var(--text-secondary);">${p.category || '-'}</span></td>
+                                                    <td>${(p.price || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</td>
+                                                    <td><span class="badge ${p.stock < 10 ? 'badge-warning' : 'badge-success'}">${p.stock || 0}</span></td>
+                                                    <td>
+                                                        <button class="btn btn-icon btn-danger" data-delete="${p.id}"><i class="ph ph-trash"></i></button>
+                                                    </td>
+                                                </tr>`;
+                                            }).join('')}
+                                            ${products.length === 0 ? '<tr><td colspan="5" class="text-center text-muted py-8">VAZIO</td></tr>' : ''}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                    }
+                },
+                sales: {
+                    render: function() {
+                        var sales = Store.get('tron_sales');
+                        return `
+                            <div class="card">
+                                <div class="flex justify-between items-center" style="margin-bottom: 1.5rem;">
+                                    <h3 class="font-bold neon-text" style="font-family: 'Orbitron'; letter-spacing: 2px;">HISTÓRICO</h3>
+                                    <button class="btn btn-primary" id="btn-add-sale"><i class="ph ph-shopping-cart"></i> NOVA</button>
+                                </div>
+                                <div class="table-container">
+                                    <table>
+                                        <thead><tr><th>ID</th><th>PRODUTO</th><th>QTD</th><th>TOTAL</th><th>DATA</th></tr></thead>
+                                        <tbody>
+                                            ${sales.slice().reverse().map(function(s) {
+                                                return `<tr>
+                                                    <td class="text-muted">#${(s.id || '').toString().slice(-6)}</td>
+                                                    <td class="font-bold">${s.productName || 'N/A'}</td>
+                                                    <td>${s.qty || 0}</td>
+                                                    <td class="font-bold neon-text" style="color: var(--neon-blue)">+${(s.total || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</td>
+                                                    <td class="text-muted">${s.date ? new Date(s.date).toLocaleString() : '-'}</td>
+                                                </tr>`;
+                                            }).join('')}
+                                            ${sales.length === 0 ? '<tr><td colspan="5" class="text-center text-muted py-8">VAZIO</td></tr>' : ''}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            },
+
+            charts: {
+                init: function() {
+                    var self = this;
+
+                    // Destroy existing
+                    if(App.state.charts.rev) {
+                        App.state.charts.rev.destroy();
+                        App.state.charts.rev = null;
+                    }
+                    if(App.state.charts.stock) {
+                        App.state.charts.stock.destroy();
+                        App.state.charts.stock = null;
+                    }
+
+                    // Revenue Chart
+                    var ctx1 = document.getElementById('chartRevenue');
+                    if(ctx1) {
+                        try {
+                            App.state.charts.rev = new Chart(ctx1, {
+                                type: 'line',
+                                data: {
+                                    labels: ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'],
+                                    datasets: [{
+                                        label: 'VENDAS',
+                                        data: [1200, 1900, 300, 500, 200, 3000, 4500],
+                                        borderColor: '#00f0ff',
+                                        backgroundColor: 'rgba(0, 240, 255, 0.1)',
+                                        tension: 0.4,
+                                        fill: true,
+                                        pointRadius: 0,
+                                        borderWidth: 2
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { 
+                                        legend: { display: false } 
+                                    },
+                                    scales: {
+                                        x: { 
+                                            grid: { display: false, color: 'rgba(0, 240, 255, 0.1)' },
+                                            ticks: { color: '#6bb8c7', font: { family: 'Orbitron' } }
+                                        },
+                                        y: { 
+                                            border: { display: false }, 
+                                            grid: { color: 'rgba(0, 240, 255, 0.1)' },
+                                            ticks: { color: '#6bb8c7', font: { family: 'Orbitron' } }
+                                        }
+                                    }
+                                }
+                            });
+                        } catch(e) {
+                            console.error('Chart 1 error:', e);
+                        }
+                    }
+
+                    // Stock Chart
+                    var ctx2 = document.getElementById('chartStock');
+                    if(ctx2) {
+                        try {
+                            var products = Store.get('tron_products');
+                            var labels = products.slice(0, 5).map(function(p) { return p.name || 'PRODUTO'; });
+                            var data = products.slice(0, 5).map(function(p) { return p.stock || 0; });
+
+                            App.state.charts.stock = new Chart(ctx2, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: labels.length > 0 ? labels : ['SEM DADOS'],
+                                    datasets: [{
+                                        data: data.length > 0 ? data : [1],
+                                        backgroundColor: ['#00f0ff', '#ff9500', '#00f0ff', '#ff9500', '#6bb8c7'],
+                                        borderWidth: 0,
+                                        hoverOffset: 10
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { 
+                                        legend: { 
+                                            position: 'bottom', 
+                                            labels: { 
+                                                usePointStyle: true, 
+                                                boxWidth: 8,
+                                                color: '#6bb8c7',
+                                                font: { family: 'Orbitron', size: 10 }
+                                            } 
+                                        } 
+                                    }
+                                }
+                            });
+                        } catch(e) {
+                            console.error('Chart 2 error:', e);
+                        }
+                    }
+                }
+            },
+
+            ui: {
+                openModal: function(type) {
+                    var self = this;
+                    var modal = document.getElementById('modal-backdrop');
+                    var form = document.getElementById('modal-form');
+                    var title = document.getElementById('modal-title');
+                    
+                    if(!modal || !form || !title) return;
+
+                    modal.classList.add('open');
+                    form.innerHTML = '';
+                    form.onsubmit = null;
+
+                    if(type === 'product') {
+                        title.innerText = 'NOVO PRODUTO';
+                        form.innerHTML = `
+                            <div class="input-group"><label class="input-label">NOME</label><input name="name" class="input-field" required></div>
+                            <div class="input-group"><label class="input-label">CATEGORIA</label><select name="category" class="input-field"><option>ELETRÔNICOS</option><option>SERVIÇOS</option><option>OUTROS</option></select></div>
+                            <div class="flex gap-4">
+                                <div class="input-group w-full"><label class="input-label">PREÇO</label><input type="number" step="0.01" name="price" class="input-field" required></div>
+                                <div class="input-group w-full"><label class="input-label">ESTOQUE</label><input type="number" name="stock" class="input-field" required></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-full" style="margin-top: 1rem;">SALVAR</button>
+                        `;
+                        form.onsubmit = function(e) {
+                            e.preventDefault();
+                            Store.add('tron_products', Object.fromEntries(new FormData(e.target)));
+                            self.closeModal();
+                            App.router.navigate('products');
+                            self.toast('PRODUTO REGISTRADO', 'success');
+                        };
+                    } else if(type === 'sale') {
+                        title.innerText = 'NOVA VENDA';
+                        var products = Store.get('tron_products');
+                        var options = products.map(function(p) {
+                            return `<option value="${p.id}">${p.name} (R$ ${(p.price || 0).toFixed(2)})</option>`;
+                        }).join('');
+                        
+                        form.innerHTML = `
+                            <div class="input-group"><label class="input-label">PRODUTO</label><select name="productId" class="input-field" required>${options}</select></div>
+                            <div class="input-group"><label class="input-label">QUANTIDADE</label><input type="number" name="qty" class="input-field" value="1" min="1" required></div>
+                            <button type="submit" class="btn btn-primary w-full" style="margin-top: 1rem;">FINALIZAR</button>
+                        `;
+                        form.onsubmit = function(e) {
+                            e.preventDefault();
+                            var data = Object.fromEntries(new FormData(e.target));
+                            var products = Store.get('tron_products');
+                            var prod = products.find(function(p) { return p.id == data.productId; });
+                            
+                            if(prod && prod.stock >= parseInt(data.qty)) {
+                                prod.stock -= parseInt(data.qty);
+                                Store.set('tron_products', products);
+                                Store.add('tron_sales', {
+                                    productName: prod.name,
+                                    qty: data.qty,
+                                    total: (prod.price || 0) * parseInt(data.qty)
+                                });
+                                self.closeModal();
+                                App.router.navigate('sales');
+                                self.toast('VENDA REGISTRADA', 'success');
+                            } else {
+                                self.toast('ESTOQUE INSUFICIENTE', 'error');
+                            }
+                        };
+                    }
+                },
+                closeModal: function() {
+                    document.getElementById('modal-backdrop').classList.remove('open');
+                },
+                toast: function(msg, type) {
+                    var container = document.getElementById('toast-container');
+                    if(!container) return;
+                    
+                    var toast = document.createElement('div');
+                    toast.className = 'toast';
+                    toast.style.borderColor = type === 'success' ? 'var(--neon-blue)' : 'var(--neon-orange)';
+                    toast.style.boxShadow = type === 'success' ? 'var(--glow-blue)' : 'var(--glow-orange)';
+                    toast.style.color = type === 'success' ? 'var(--neon-blue)' : 'var(--neon-orange)';
+                    toast.innerHTML = '<i class="ph ' + (type === 'success' ? 'ph-check-circle' : 'ph-warning-circle') + '"></i> ' + msg;
+                    container.appendChild(toast);
+                    
+                    setTimeout(function() {
+                        toast.style.opacity = '0';
+                        setTimeout(function() {
+                            if(toast.parentNode) toast.parentNode.removeChild(toast);
+                        }, 300);
+                    }, 3000);
+                }
+            }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            App.init();
+        });
+    </script>
+</body>
+</html>
